@@ -66,8 +66,6 @@ def baca_dan_semak_fail(filepath, raw_bytes, log_ralat):
     else:
         df = pd.read_excel(io.BytesIO(raw_bytes), dtype=str).fillna('')
         df.columns = [str(c).strip() for c in df.columns]
-        if 'No KP' in df.columns:
-            df['No KP'] = df['No KP'].astype(str).str.strip()
         log_ralat.append(f"ℹ️ **Fail Excel ditukar ke CSV**: `{filepath}`")
 
     for col in TARGET_COLS:
@@ -76,9 +74,13 @@ def baca_dan_semak_fail(filepath, raw_bytes, log_ralat):
 
     df = df[TARGET_COLS].astype(str).apply(lambda s: s.str.strip())
 
-    # Bersihkan sifar di depan No. Rujukan Sistem & tanda ' di depan No KP
+    # Bersihkan sifar di depan No. Rujukan Sistem
     df['No. Rujukan Sistem'] = df['No. Rujukan Sistem'].apply(lambda x: x.lstrip('0') if x.isdigit() else x)
-    df['No KP'] = df['No KP'].str.lstrip("'")
+
+    # Pastikan semua No KP mempunyai tanda ' di hadapan supaya selamat dalam Excel
+    df['No KP'] = df['No KP'].apply(
+        lambda x: x if x.startswith("'") or x == '' else "'" + x
+    )
 
     asal_len = len(df)
     df = df[(df['Angka Giliran'] != '') | (df['Nama Pelajar'] != '')].reset_index(drop=True)
